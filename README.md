@@ -32,6 +32,8 @@
 - `js/levels1.js`、`js/levels2.js`：各關資料（地圖、機關、巡邏路線、提示）
 - `js/gfx.js`、`js/models.js`、`js/audio.js`、`js/ui.js`、`js/main.js`：繪圖、模型、聲音、介面、主流程
 - `assets/`：配樂。第一～四關各有自己的 BGM（`bgm_l1_kitchen.mp4`～`bgm_l4_market.mp4`，關卡資料的 `bgm` 欄位指定），序章、體驗關、罐頭月亮外圈用一般 BGM，BOSS 戰與逃亡用 BOSS 曲；用到才載入。`lib/three.min.js`：Three.js r128
+- `tools/bundle.js`：`node tools/bundle.js` 把整個遊戲打包成 `dist/purrfect-heist.js`，任何空白頁面載入它就能玩（放到 Base44 的方法見 `docs/base44-host-prompt.md`）。配樂網址可以用 `window.PH_ASSETS={'檔名':'網址'}` 換掉
+- `tools/base44-maps.js`：產生 Base44 用的一步一步 prompt（`docs/base44/steps/`）、文字地圖卡與模型程式碼（`docs/base44/models/`）
 - `tools/validate.js`：`node tools/validate.js --map` 印出每關地圖並檢查路線該通／該擋；`tools/xref.js` 檢查模組間的呼叫
 - `index-v1-kitchen.html`、`index-2d.html`：舊版原型，保留備查
 

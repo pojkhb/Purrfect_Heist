@@ -1,0 +1,16 @@
+Please create these 10 new files, exactly at these paths. Each file should contain only this one line:
+
+// placeholder
+
+src/game/data/npcs.js
+src/game/models/npcCats.js
+src/game/models/penghu.js
+src/game/world/buildPenghuSet.js
+src/game/data/levels/penghu.js
+src/game/friends.js
+src/game/fishbone.js
+src/components/game/HudIcons.jsx
+src/components/game/MiniGames.jsx
+src/components/game/FriendWindow.jsx
+
+Do not change, import or reference these files anywhere, and do not edit any other file. I will paste the code into them myself in the Code tab. No tests, no build scripts needed.

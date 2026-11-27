@@ -1,0 +1,238 @@
+/* The cat friend of this map (data/npcs.js): their model, the "!" over their head, the things they lost
+   (picked up by walking over them), E to talk, and the reward when Miru wins their street game.
+   The talk itself (and the game) is a React window: the game hands it over through opts.onFriend.
+   Nothing here is saved except which friends were helped (save.js), so a restart puts the lost things back. */
+import { NPCS, BONE } from "@/game/data/npcs.js";
+import { createNpcCat } from "@/game/models/npcCats.js";
+import { kit } from "@/game/models/kit.js";
+import { groundHeightAt } from "@/game/world/ground.js";
+import { hasHelped, markHelped, boneLevel } from "@/game/save.js";
+import { t } from "@/game/data/localization.js";
+
+const TALK_RANGE = 1.6;
+const PICK_RANGE = 0.8;
+
+function itemModel(THREE, K, kind) {
+  const g = K.group();
+  const spin = K.group(0, 0.32, 0, g);
+  if (kind === "string") {
+    // a wooden spool of red top string
+    K.cyl(0.07, 0.03, "#8a5a2c", 0, -0.07, 0, spin);
+    K.cyl(0.07, 0.03, "#8a5a2c", 0, 0.07, 0, spin);
+    K.cyl(0.05, 0.13, K.cloth("#c8352b"), 0, 0, 0, spin);
+    const tail = K.cyl(0.008, 0.18, K.cloth("#c8352b"), 0.08, -0.06, 0, spin);
+    tail.rotation.z = 1.1;
+    spin.rotation.z = Math.PI / 2;
+  } else if (kind === "candy") {
+    // a wrapped fruit candy, twisted at both ends
+    K.ball(0.07, 0.055, 0.055, K.matte("#e8604c", { roughness: 0.35 }), 0, 0, 0, spin);
+    [-1, 1].forEach((s) => {
+      const c = K.cone(0.045, 0.07, K.matte("#f2c14e", { roughness: 0.5 }), s * 0.1, 0, 0, spin);
+      c.rotation.z = s * Math.PI / 2;
+    });
+    K.torus(0.056, 0.008, "#fff4dc", 0, 0, 0, spin).rotation.y = Math.PI / 2;
+  } else {
+    // a pearl in a half-open shell
+    const shell = K.matte("#e9c9b3", { roughness: 0.6 });
+    const lower = K.mesh(K.G.sphere, shell, 0.13, 0.04, 0.11, 0, -0.03, 0, spin);
+    lower.castShadow = true;
+    const lid = K.group(0, -0.02, -0.08, spin);
+    K.mesh(K.G.sphere, shell, 0.13, 0.035, 0.11, 0, 0.0, 0.08, lid);
+    lid.rotation.x = -0.75;
+    K.ball(0.045, 0.045, 0.045, new THREE.MeshPhysicalMaterial({ color: "#fbf6ee", roughness: 0.15, sheen: 1, sheenColor: new THREE.Color("#ffd6f0") }), 0, 0.02, 0.01, spin);
+  }
+  // a soft glow ring on the floor so it is found from afar
+  const ring = new THREE.Mesh(K.G.ring, K.basic("#ffe39a", 0.6, true));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.02;
+  ring.scale.set(0.38, 0.38, 1);
+  g.add(ring);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.6, 16, 1, true), K.basic("#ffe39a", 0.16, true));
+  beam.position.y = 0.8;
+  beam.raycast = () => {};
+  g.add(beam);
+  return { root: g, spin, ring, beam };
+}
+
+export class Friends {
+  constructor(THREE, scene, levelId, colliders) {
+    this.THREE = THREE;
+    this.scene = scene;
+    this.def = NPCS[levelId] || null;
+    this.items = [];
+    this.talked = false;
+    this.talkT = 0;
+    this.happyT = 0;
+    if (!this.def || typeof document === "undefined") {
+      this.def = null;
+      return;
+    }
+    const d = this.def;
+    const K = kit(THREE);
+    this.K = K;
+    this.cat = createNpcCat(THREE, d.kind);
+    this.y = groundHeightAt(d.x, d.z);
+    this.cat.root.position.set(d.x, this.y, d.z);
+    this.cat.root.rotation.y = d.yaw;
+    scene.add(this.cat.root);
+    // they sit where they sit: a small block Miru walks around (and that a dog sees past)
+    if (colliders) colliders.push({ minX: d.x - 0.27, maxX: d.x + 0.27, minZ: d.z - 0.27, maxZ: d.z + 0.27, y0: this.y, y1: this.y + 0.5, npc: true });
+    // "!" when there is something to do, "?" while their things are still out there
+    this.bang = K.icon("!");
+    this.ask = K.icon("?");
+    for (const s of [this.bang, this.ask]) {
+      s.scale.set(0.32, 0.32, 1);
+      s.position.set(d.x, this.y + 1.0, d.z);
+      scene.add(s);
+    }
+    const q = d.quest || {};
+    if (q.type === "fetch")
+      this.items = (q.items || []).map((p) => {
+        const m = itemModel(THREE, K, q.item);
+        m.root.position.set(p.x, groundHeightAt(p.x, p.z), p.z);
+        scene.add(m.root);
+        return { ...p, got: false, ...m };
+      });
+    this.reset();
+  }
+
+  get active() {
+    return !!this.def;
+  }
+
+  reset() {
+    if (!this.def) return;
+    this.talked = false;
+    this.talkT = 0;
+    this.happyT = 0;
+    this.helped = hasHelped(this.def.id);
+    for (const it of this.items) {
+      it.got = this.helped;
+      it.root.visible = !this.helped;
+    }
+  }
+
+  name() {
+    return this.def ? t(`npc.${this.def.id}.name`) : "";
+  }
+
+  need() {
+    return this.items.length;
+  }
+
+  found() {
+    return this.items.filter((i) => i.got).length;
+  }
+
+  ready() {
+    return this.found() >= this.need();
+  }
+
+  dist(pos) {
+    return this.def ? Math.hypot(pos.x - this.def.x, pos.z - this.def.z) : Infinity;
+  }
+
+  near(pos) {
+    return this.dist(pos) <= TALK_RANGE;
+  }
+
+  prompt(pos) {
+    return this.near(pos) ? t("prompt.talk", { name: this.name() }) : "";
+  }
+
+  // what the talk window shows: who, what they say and whether the game can be played now
+  talk() {
+    const d = this.def;
+    this.talked = true;
+    this.talkT = 2.5;
+    const id = d.id;
+    let line;
+    if (this.helped) line = t(`npc.${id}.after`);
+    else if (!this.ready()) line = t(`npc.${id}.${this.found() > 0 ? "more" : "hello"}`, { n: this.found(), need: this.need() });
+    else line = t(`npc.${id}.${this.need() ? "ready" : "hello"}`);
+    return {
+      id,
+      kind: d.kind,
+      game: d.game,
+      name: this.name(),
+      title: t(`npc.${id}.title`),
+      line,
+      gameName: t(`game.${d.game}.name`),
+      canPlay: this.ready(),
+      helped: this.helped,
+      found: this.found(),
+      need: this.need(),
+      bone: boneLevel(),
+    };
+  }
+
+  // Miru won: one more fishbone link (only the first win counts). Returns { first, level }.
+  win() {
+    if (!this.def) return { first: false, level: boneLevel() };
+    this.happyT = 4;
+    const first = markHelped(this.def.id);
+    this.helped = true;
+    return { first, level: boneLevel() };
+  }
+
+  // the next thing to walk to (free roam has no chapter goal): a lost thing, then the friend
+  goal(pos) {
+    if (!this.def || this.helped) return null;
+    if (!this.talked && !this.found()) return { x: this.def.x, z: this.def.z };
+    let best = null;
+    for (const it of this.items) {
+      if (it.got) continue;
+      const d = Math.hypot(it.x - pos.x, it.z - pos.z);
+      if (!best || d < best.d) best = { x: it.x, z: it.z, d };
+    }
+    return best ? { x: best.x, z: best.z } : { x: this.def.x, z: this.def.z };
+  }
+
+  // per frame: the friend looks at Miru, the lost things bob and glow and are picked up by walking over them.
+  // Returns a line to show when something was just found (or "").
+  update(dt, time, player) {
+    if (!this.def) return "";
+    const d = this.def;
+    let said = "";
+    this.talkT = Math.max(0, this.talkT - dt);
+    this.happyT = Math.max(0, this.happyT - dt);
+    const dx = player.pos.x - d.x;
+    const dz = player.pos.z - d.z;
+    const dd = Math.hypot(dx, dz);
+    let look = 0;
+    if (dd < 6) {
+      look = Math.atan2(dx, dz) - d.yaw;
+      while (look > Math.PI) look -= Math.PI * 2;
+      while (look < -Math.PI) look += Math.PI * 2;
+    }
+    this.cat.update(time, dt, { look, talk: this.talkT > 0, happy: this.happyT > 0 });
+    const todo = !this.helped && (!this.talked || this.ready());
+    const asking = !this.helped && this.talked && !this.ready();
+    const bob = Math.sin(time * 3) * 0.05;
+    this.bang.visible = todo;
+    this.ask.visible = asking;
+    this.bang.position.y = this.ask.position.y = this.y + 1.0 + bob;
+    for (const it of this.items) {
+      if (it.got) continue;
+      it.spin.rotation.y = time * 1.6;
+      it.spin.position.y = 0.32 + Math.sin(time * 2.4 + it.x) * 0.06;
+      it.ring.scale.setScalar(0.34 + Math.sin(time * 3 + it.z) * 0.05);
+      if (Math.hypot(player.pos.x - it.x, player.pos.z - it.z) <= PICK_RANGE && !player.hidden && !player.caught) {
+        it.got = true;
+        it.root.visible = false;
+        const n = this.found();
+        said = t(`npc.item.${d.quest.item}`, { n, need: this.need(), name: this.name() });
+      }
+    }
+    return said;
+  }
+
+  // the fishbone's numbers at the current level (null with no fishbone yet)
+  static bone() {
+    return BONE[boneLevel()] || null;
+  }
+
+  dispose() {
+    // the scene's own dispose walks every mesh; nothing else is held here
+  }
+}

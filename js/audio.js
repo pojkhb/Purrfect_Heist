@@ -5,13 +5,15 @@
 const PH=window.PH,AU=PH.AU;
 let AC=null,out=null,nbuf=null,voices=0;
 // 每關各自的配樂（關卡資料的 bgm 欄位指定，沒指定就用一般 BGM）；用到才載入，不會一開始就下載全部
+// 放到別的網站（例如 Base44）時，可以在載入遊戲前設定 window.PH_ASSETS={'檔名':'網址'} 換成上傳後的網址
+function asset(n){const m=window.PH_ASSETS;return (m&&m[n])||'assets/'+n;}
 const TR={
-  bgm:{src:'assets/bgm_four_silent_feet.mp4',el:null,k:0},
-  kitchen:{src:'assets/bgm_l1_kitchen.mp4',el:null,k:0},
-  laundry:{src:'assets/bgm_l2_laundry.mp4',el:null,k:0},
-  museum:{src:'assets/bgm_l3_museum.mp4',el:null,k:0},
-  market:{src:'assets/bgm_l4_market.mp4',el:null,k:0},
-  boss:{src:'assets/boss_forbidden_can_of_stars.mp4',el:null,k:0}
+  bgm:{src:asset('bgm_four_silent_feet.mp4'),el:null,k:0},
+  kitchen:{src:asset('bgm_l1_kitchen.mp4'),el:null,k:0},
+  laundry:{src:asset('bgm_l2_laundry.mp4'),el:null,k:0},
+  museum:{src:asset('bgm_l3_museum.mp4'),el:null,k:0},
+  market:{src:asset('bgm_l4_market.mp4'),el:null,k:0},
+  boss:{src:asset('boss_forbidden_can_of_stars.mp4'),el:null,k:0}
 };
 function levelTrack(){const b=PH.L&&PH.L.def&&PH.L.def.bgm;return b&&TR[b]?b:'bgm';}
 AU.levelTrack=levelTrack;

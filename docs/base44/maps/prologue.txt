@@ -1,0 +1,45 @@
+LEVEL MAP CARD: prologue  (14 x 10 tiles, 1 tile = 1 m. x = column (east), y = row (south). Tile (c,r) covers x c..c+1, y r..r+1. Positions below are in meters, so (2.5,5.5) is the center of tile column 2, row 5.)
+
+     01234567890123
+  0  ##############
+  1  #....H.....###
+  2  #....H.....###
+  3  #SSSSS.....###
+  4  #....L..TT.###
+  5  #ccccC.....#.#
+  6  #....C.....#.#
+  7  #....C.......#
+  8  #....C.....#.#
+  9  ##############
+
+Tile legend:
+  '#' = solid (blocks movement), height 3.2 m - looks like: wall
+  '.' = floor
+  'H' = solid (blocks movement), height 2.2 m - looks like: counter/block
+  'S' = solid (blocks movement), height 0.95 m - looks like: sofa
+  'L' = solid (blocks movement), height 0.55 m - looks like: counter/block
+  'T' = gap: ONLY Mini Cat can pass under it, height 0.62 m, crawl gap under it 0.5 m - looks like: table (Mini crawls under)
+  'c' = gap: ONLY Mini Cat can pass under it, height 1 m, crawl gap under it 0.34 m - looks like: low furniture with a crawl gap underneath
+  'C' = solid (blocks movement), height 1 m - looks like: counter/block
+
+Start: (1.5,7.5) hidden inside box "home", camera facing east
+
+Objects:
+  - Cardboard box "home" at (1.5,7.5) - safe hiding spot
+  - Cardboard box "window" at (1.5,1.5) - FINISH box (bring the can here) - safe hiding spot
+  - Switch "oldcan" (oldcan) at (3.4,7.5), hold 0.8s sets flag "ate" - Liquid can use it
+  - Cat Seam stitch "P1a" at (4.4,4.5) pairs with "P1b"
+  - Cat Seam stitch "P1b" at (6.4,5.5) pairs with "P1a"
+  - Cat Seam stitch "P2a" at (8.5,3.6) pairs with "P2b"
+  - Cat Seam stitch "P2b" at (3.5,1.5) pairs with "P2a"
+  - MAIN CAN pedestal at (9.5,1.45), player stands at (9.5,1.45), hold 0.5s
+  - Kickable toy ball at (7.5,6.5) (makes a noise where it stops)
+  - hidden collectible at (7.5,1.35)
+
+Dogs:
+  - Sentry Shiba "shiba" starts at (12.5,5.5) (hidden until released by the level rule)
+      patrol: (10,6.5) -> (9.5,2.8)* -> (7,2.8)* -> (9.5,2.8) -> (10,5)*
+      patrol after theft/lockdown: (6.6,1.6)* -> (6.6,6.5)* -> (9.5,6.5)
+  (* = stop at that point and look around for a moment; after the last point the dog walks to the first point again (closed loop))
+
+Level settings: maxAlert=1; free=true; tutorial=true

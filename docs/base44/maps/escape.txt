@@ -1,0 +1,43 @@
+LEVEL MAP CARD: escape  (44 x 9 tiles, 1 tile = 1 m. x = column (east), y = row (south). Tile (c,r) covers x c..c+1, y r..r+1. Positions below are in meters, so (2.5,5.5) is the center of tile column 2, row 5.)
+
+     01234567890123456789012345678901234567890123
+  0  ############################################
+  1  ############################################
+  2  #...~~~~~~~...~~~~~~~~...,,,,,,,,,,,,,c,,,,#
+  3  #...~~~.~~~...~~~~~~~~...,,,L,,,,,,,,,H,,,,#
+  4  #...~~~.~~~...~~~~~~~~...,,,L,,L,,,,,,H,,,,#
+  5  #...~~~.~~~...~~~~~~~~...,,,,,,L,,,,,,H,,,,#
+  6  #...~~~~~~~...~~~~~~~~...,,,,,,,,,,,,,H,,,,#
+  7  ############################################
+  8  ############################################
+
+Tile legend:
+  '#' = solid (blocks movement), height 3.2 m - looks like: wall
+  '.' = floor
+  '~' = soup/sea: falling in respawns you at the last safe spot - looks like: drawn as a prop
+  ',' = floor
+  'c' = gap: ONLY Mini Cat can pass under it, height 1 m, crawl gap under it 0.34 m - looks like: low furniture with a crawl gap underneath
+  'L' = solid (blocks movement), height 0.55 m - looks like: counter/block
+  'H' = solid (blocks movement), height 2.2 m - looks like: counter/block
+
+Start: (2.5,4.5), camera facing east
+
+Objects:
+  - Moving toast "toast1" along (4.6,4.5) -> (6.4,4.5), speed 1.3, waits 1.6s at ends, radius 0.62 - the cat can stand on it
+  - Moving plate "toast2" along (8.6,4.5) -> (10.4,4.5), speed 1.3, waits 1.6s at ends, radius 0.62 - the cat can stand on it
+  - Moving sock "sockboat" along (14.6,4.5) -> (21.4,4.5), speed 2.3, waits 1.8s at ends, radius 0.7 - the cat can stand on it
+  - Moving bus "bus" along (25.8,5.6) -> (33.6,5.6), speed 1.9, waits 2.2s at ends, radius 0.75 - the cat can HIDE inside it (parked when inactive)
+  - Cat Seam stitch "E1a" at (36.5,4.5) pairs with "E1b"
+  - Cat Seam stitch "E1b" at (40.4,4.5) pairs with "E1a"
+  - Cardboard box "final" at (41.5,4.5) - FINISH box (bring the can here) - safe hiding spot
+  - Trigger zone "z2" rect x 11-13.99, y 2-6.99 - checkpoint "seg2" at (12,4.5) - shows a hint
+  - Trigger zone "z3" rect x 22-24.99, y 2-6.99 - checkpoint "seg3" at (23,4.5) - shows a hint
+  - Trigger zone "z4" rect x 35-37.99, y 2-6.99 - checkpoint "seg4" at (36,4.5) - shows a hint
+  - small can (+50 Wonder) at (23.5,2.6)
+
+Dogs:
+  - Sentry Shiba "last" starts at (33,2.6)
+      patrol: (33,2.6)* -> (27,2.6)* -> (27,4.6) -> (33,4.4)
+  (* = stop at that point and look around for a moment; after the last point the dog walks to the first point again (closed loop))
+
+Level settings: maxAlert=0; startCan=true; final=true

@@ -1,0 +1,368 @@
+/* Purrfect Heist: Midnight Bites of Taiwan — npcCats.js — the five cat friends (original designs).
+   One friend per map, each a different cat: a different build, coat, ears, tail and things they wear.
+   createNpcCat(THREE, kind) -> { root, parts: { head }, update(t, dt, state) }
+     kind: 'ahua' (Jiufen), 'lianzi' (Baihe), 'ahcai' (Night Market), 'haili' (Penghu), 'sarge' (Golden Fort)
+     state: { look (yaw to turn the head, radians, relative to the body), talk (0..1), happy (bool) }
+   They sit on y = 0 and FACE +Z, in the same soft matte storybook look as Miru (kit.js).
+     ahua   — Auntie Ahua: a round calico tea-house cat, red apron, a plum blossom pin, a little teapot.
+     lianzi — Uncle Lianzi: a tall, lean grey mackerel tabby, a wide bamboo hat, a towel round the neck, a lotus leaf.
+     ahcai  — Ah-Tsai: a black-and-white tuxedo cat with folded ears, round glasses and a red waistcoat, a candy jar.
+     haili  — Granny Haili: a plump white cat with grey patches, diving goggles up on her head, a snorkel,
+              a pearl necklace and a sea-blue bandana, a big fluffy tail.
+     sarge  — Old Sergeant Kumquat: a big orange tabby with a white chest, an old officer's cap with a brass badge,
+              bushy white brows, a red sash and a short bobbed tail.
+*/
+import { kit } from './kit.js';
+
+const KINDS = {
+  ahua: {
+    coat: { base: '#f4ecdf', a: '#d98a3f', b: '#3b302c' }, pattern: 'calico', iris: '#5f9c4a',
+    build: { hip: 1.18, chest: 1.08, head: 1.05, tall: 0.96 }, ears: 'point', tail: 'long', tailCol: '#d98a3f',
+  },
+  lianzi: {
+    coat: { base: '#a7a4a0', a: '#5d5a58', b: '#e9e4dc' }, pattern: 'tabby', iris: '#d8b13a',
+    build: { hip: 0.9, chest: 0.88, head: 0.95, tall: 1.18 }, ears: 'point', tail: 'long', tailCol: '#7d7a77',
+  },
+  ahcai: {
+    coat: { base: '#2c2a2e', a: '#f3efe8', b: '#2c2a2e' }, pattern: 'tuxedo', iris: '#e0a23a',
+    build: { hip: 1.0, chest: 0.98, head: 1.0, tall: 1.02 }, ears: 'fold', tail: 'long', tailCol: '#2c2a2e',
+  },
+  haili: {
+    coat: { base: '#f6f3ee', a: '#8d8f96', b: '#8d8f96' }, pattern: 'patches', iris: '#5aa6d6',
+    build: { hip: 1.12, chest: 1.04, head: 1.0, tall: 0.88 }, ears: 'round', tail: 'fluffy', tailCol: '#f6f3ee',
+  },
+  sarge: {
+    coat: { base: '#e39a4c', a: '#b8682a', b: '#fbf3e6' }, pattern: 'orangeTabby', iris: '#c98a22',
+    build: { hip: 1.22, chest: 1.2, head: 1.12, tall: 1.08 }, ears: 'point', tail: 'bob', tailCol: '#e39a4c',
+  },
+};
+
+export const NPC_KINDS = Object.keys(KINDS);
+
+// the coat painted onto a part: x, y, z are the vertex's world-ish position inside the cat (y up, +z forward)
+function coatColor(kind, c, x, y, z, part, C) {
+  const P = KINDS[kind];
+  c.set(C.base);
+  const front = z > 0.02;
+  switch (P.pattern) {
+    case 'calico': {
+      // big orange and black patches on a white coat, white chest and muzzle
+      const n1 = Math.sin(x * 9 + 1.3) + Math.sin(y * 7 - z * 5) + Math.sin(z * 8 + x * 3);
+      const n2 = Math.sin(x * 7 - 2.1) + Math.sin(y * 9 + z * 4 + 1) + Math.sin(z * 6 - x * 5);
+      if (part !== 'muzzle' && !(front && part === 'body' && Math.abs(x) < 0.08)) {
+        if (n1 > 0.9) c.set(C.a);
+        else if (n2 > 1.3) c.set(C.b);
+      }
+      if (part === 'head' && y > 0.04 && x < -0.02) c.set(C.a);
+      if (part === 'head' && y > 0.05 && x > 0.03) c.set(C.b);
+      break;
+    }
+    case 'tabby': {
+      // mackerel stripes round the body, an M on the forehead, a paler chest
+      const s = Math.sin(y * 52 + Math.sin(x * 9) * 1.2);
+      if (s > 0.35) c.set(C.a);
+      if (front && part === 'body' && Math.abs(x) < 0.07 && y < 0.34) c.set(C.b);
+      if (part === 'head' && y > 0.03 && Math.abs(x) < 0.07 && front) c.lerp(new c.constructor(C.a), Math.sin(x * 70) > 0.2 ? 1 : 0);
+      if (part === 'muzzle') c.set(C.b);
+      break;
+    }
+    case 'tuxedo': {
+      // black all over: white bib, white muzzle, white socks
+      if (part === 'muzzle') c.set(C.a);
+      if (part === 'body' && front && Math.abs(x) < 0.09 - (y - 0.15) * 0.18) c.set(C.a);
+      if (part === 'paw') c.set(C.a);
+      if (part === 'head' && front && y < -0.01 && Math.abs(x) < 0.05) c.set(C.a);
+      break;
+    }
+    case 'patches': {
+      // a few round grey patches on white, one over the left eye
+      const spots = [[0.1, 0.2, -0.1, 0.08], [-0.12, 0.12, 0.0, 0.07], [0.05, 0.08, -0.15, 0.06], [-0.04, 0.3, -0.08, 0.06]];
+      if (part === 'body' || part === 'leg') for (const [sx, sy, sz, r] of spots) if (Math.hypot(x - sx, y - sy, z - sz) < r) c.set(C.a);
+      if (part === 'head' && x > 0.02 && y > -0.01 && y < 0.07 && z > 0.02) c.set(C.a);
+      if (part === 'head' && y > 0.07) c.set(C.a);
+      break;
+    }
+    case 'orangeTabby': {
+      // soft darker bands, a white chest and muzzle
+      if (Math.sin(y * 40 + x * 6) > 0.45) c.set(C.a);
+      if (part === 'body' && front && Math.abs(x) < 0.1 - (y - 0.15) * 0.2) c.set(C.b);
+      if (part === 'muzzle' || part === 'paw') c.set(C.b);
+      if (part === 'head' && front && y < -0.02) c.set(C.b);
+      break;
+    }
+    default:
+  }
+  c.offsetHSL(0, 0, ((Math.sin(x * 23 + z * 7) + Math.sin(y * 19 - z * 13)) / 2) * 0.015);
+}
+
+// a sphere of its own (so it can be painted) placed in the cat
+function paintedBall(K, kind, part, C, rx, ry, rz, x, y, z, parent, seg) {
+  const THREE = K.THREE;
+  const geo = new THREE.SphereGeometry(1, seg || 32, Math.round((seg || 32) * 0.75));
+  geo.scale(rx, ry, rz);
+  K.paint(geo, (vx, vy, vz, c) => coatColor(kind, c, vx + x, vy + y, vz + z, part, C));
+  const m = new THREE.Mesh(geo, K.furV());
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+export function createNpcCat(THREE, kind) {
+  const P = KINDS[kind] || KINDS.ahua;
+  kind = KINDS[kind] ? kind : 'ahua';
+  const K = kit(THREE);
+  const C = P.coat;
+  const B = P.build;
+  const root = K.group();
+  const body = K.group(0, 0, 0, root);
+  const o = {};
+  const tall = B.tall;
+
+  // ---- the sitting body: wide haunches, a rounder chest above them ----
+  paintedBall(K, kind, 'body', C, 0.17 * B.hip, 0.14 * tall, 0.17 * B.hip, 0, 0.14 * tall, -0.03, body);
+  o.chest = paintedBall(K, kind, 'body', C, 0.12 * B.chest, 0.17 * tall, 0.115 * B.chest, 0, 0.3 * tall, 0.03, body);
+  // hind paws peeking out at the sides, two front legs straight down
+  [-1, 1].forEach((s) => {
+    paintedBall(K, kind, 'paw', C, 0.06, 0.04, 0.09, s * 0.12 * B.hip, 0.035, 0.08, body, 16);
+    const leg = paintedBall(K, kind, 'leg', C, 0.038, 0.13 * tall, 0.04, s * 0.055, 0.15 * tall, 0.115, body, 18);
+    leg.rotation.x = -0.08;
+    paintedBall(K, kind, 'paw', C, 0.045, 0.03, 0.055, s * 0.055, 0.03, 0.14, body, 16);
+  });
+
+  // ---- the head ----
+  const hs = B.head;
+  const headY = 0.49 * tall;
+  const head = (o.head = K.group(0, headY, 0.06, body));
+  head.scale.setScalar(hs);
+  paintedBall(K, kind, 'head', C, 0.135, 0.12, 0.125, 0, 0, 0, head, 40);
+  // muzzle pads, chin, nose
+  [-1, 1].forEach((s) => paintedBall(K, kind, 'muzzle', C, 0.032, 0.026, 0.03, s * 0.026, -0.045, 0.1, head, 16));
+  paintedBall(K, kind, 'muzzle', C, 0.03, 0.02, 0.03, 0, -0.07, 0.085, head, 16);
+  K.ball(0.014, 0.01, 0.012, K.matte('#c98479', { roughness: 0.7 }), 0, -0.026, 0.128, head).castShadow = false;
+  // whisker dots on the muzzle pads
+  [-1, 1].forEach((s) => {
+    [[-0.04, 0.03], [-0.05, 0.04], [-0.058, 0.032]].forEach(([y, x]) => {
+      K.mesh(K.G.sphereLo, K.ink, 0.0028, 0.0028, 0.0028, s * x, y, 0.127, head).castShadow = false;
+    });
+  });
+  // eyes: an iris, a pupil and two highlights; the closed arcs show when happy
+  const iris = K.matte(P.iris, { roughness: 0.45 });
+  const pup = K.matte('#1e1615', { roughness: 0.4 });
+  o.eyes = [];
+  o.happyEyes = K.group(0, 0, 0, head);
+  const arc = new THREE.TorusGeometry(0.02, 0.0035, 6, 14, Math.PI);
+  [-1, 1].forEach((s) => {
+    const e = K.group(s * 0.052, 0.008, 0.1, head);
+    e.rotation.y = s * 0.38;
+    K.ball(0.031, 0.034, 0.016, K.ink, 0, 0, -0.002, e).castShadow = false;
+    K.ball(0.028, 0.031, 0.016, iris, 0, 0, 0.001, e).castShadow = false;
+    K.ball(0.011, 0.022, 0.01, pup, 0, 0, 0.012, e).castShadow = false;
+    const hl = new THREE.Mesh(K.G.sphereLo, K.white);
+    hl.scale.set(0.0075, 0.0075, 0.003);
+    hl.position.set(-0.008, 0.012, 0.018);
+    e.add(hl);
+    o.eyes.push(e);
+    const ha = new THREE.Mesh(arc, K.ink);
+    ha.position.set(s * 0.052, 0.004, 0.118);
+    ha.rotation.set(0, s * 0.38, 0);
+    o.happyEyes.add(ha);
+    // rosy cheeks
+    K.ball(0.018, 0.011, 0.01, K.matte('#f1a0a0', { roughness: 0.9 }), s * 0.085, -0.035, 0.085, head).castShadow = false;
+  });
+  o.happyEyes.visible = false;
+  // a small "w" mouth
+  const wArc = new THREE.TorusGeometry(0.0085, 0.002, 5, 12, Math.PI);
+  [-1, 1].forEach((s) => {
+    const w = new THREE.Mesh(wArc, K.ink);
+    w.position.set(s * 0.0085, -0.05, 0.122);
+    w.rotation.z = Math.PI;
+    head.add(w);
+  });
+  o.mouthOpen = K.ball(0.014, 0.012, 0.006, K.matte('#6b3036'), 0, -0.062, 0.118, head);
+  o.mouthOpen.visible = false;
+
+  // ears: pointed, folded (Scottish fold) or round
+  const earCol = kind === 'ahcai' ? C.base : kind === 'haili' ? C.a : kind === 'lianzi' ? C.a : kind === 'sarge' ? C.a : C.a;
+  const earM = K.fur(earCol);
+  const earIn = K.fur('#f0a6a6');
+  o.ears = [];
+  [-1, 1].forEach((s) => {
+    const eg = K.group(s * 0.075, 0.085, -0.01, head);
+    if (P.ears === 'fold') {
+      // folded forward and down: a soft flap
+      const f = K.ball(0.05, 0.03, 0.045, earM, 0, 0, 0.01, eg);
+      f.rotation.x = 0.6;
+      eg.rotation.z = -s * 0.35;
+    } else if (P.ears === 'round') {
+      K.ball(0.05, 0.055, 0.02, earM, 0, 0.03, 0, eg);
+      K.ball(0.032, 0.036, 0.008, earIn, 0, 0.03, 0.014, eg).castShadow = false;
+      eg.rotation.z = -s * 0.3;
+    } else {
+      const big = kind === 'lianzi' ? 1.15 : kind === 'sarge' ? 0.95 : 1;
+      K.cone(0.05 * big, 0.1 * big, earM, 0, 0.04, 0, eg);
+      K.cone(0.03 * big, 0.065 * big, earIn, 0, 0.032, 0.014, eg).castShadow = false;
+      eg.rotation.z = -s * 0.28;
+      eg.rotation.x = -0.1;
+    }
+    o.ears.push(eg);
+  });
+
+  // ---- the tail ----
+  const tailG = (o.tail = K.group(0, 0.06, -0.17 * B.hip, body));
+  const tailM = K.fur(P.tailCol);
+  if (P.tail === 'bob') {
+    K.ball(0.06, 0.055, 0.06, tailM, 0, 0.04, -0.02, tailG);
+  } else {
+    // curled round the right side on the floor, the tip lifted (a tube along a curve)
+    const pts = [];
+    const n = 9;
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      const a = -Math.PI * 0.55 + k * Math.PI * 1.05;
+      pts.push(new THREE.Vector3(Math.cos(a) * 0.2 + 0.02, 0.02 + Math.max(0, k - 0.75) * 0.5, Math.sin(a) * 0.2 + 0.02));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const r = P.tail === 'fluffy' ? 0.05 : 0.03;
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, r, 12, false), tailM);
+    tube.castShadow = true;
+    tailG.add(tube);
+    const tipCol = kind === 'ahcai' ? '#f3efe8' : kind === 'lianzi' ? '#4a4745' : P.tailCol;
+    K.ball(r * 1.05, r * 1.2, r * 1.05, K.fur(tipCol), pts[n].x, pts[n].y, pts[n].z, tailG);
+    if (P.tail === 'fluffy') K.ball(0.07, 0.06, 0.07, tailM, pts[3].x, 0.04, pts[3].z, tailG);
+  }
+
+  // ---- what each one wears ----
+  if (kind === 'ahua') {
+    // red apron with a cream pocket, a plum blossom pin, a little teapot by her side
+    const ap = K.cloth('#b8322e');
+    K.rbox(0.17, 0.2, 0.02, 0.01, ap, 0, 0.21, 0.135 * B.chest + 0.01, body);
+    K.rbox(0.07, 0.05, 0.012, 0.005, K.cloth('#f3e3c3'), 0, 0.18, 0.135 * B.chest + 0.026, body);
+    K.torus(0.12 * B.chest, 0.012, ap, 0, 0.36 * tall, 0.02, body).rotation.x = Math.PI / 2;
+    const pin = K.group(-0.07, 0.07, 0.04, head);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      K.ball(0.016, 0.016, 0.008, '#f29ab0', Math.cos(a) * 0.018, Math.sin(a) * 0.018, 0, pin).castShadow = false;
+    }
+    K.ball(0.01, 0.01, 0.01, '#f2c14e', 0, 0, 0.006, pin);
+    const pot = K.group(0.27, 0, 0.12, root);
+    K.mesh(K.lathe([[0.001, 0], [0.07, 0.005], [0.085, 0.05], [0.07, 0.1], [0.03, 0.115], [0.001, 0.12]], 20), K.matte('#7a4e32', { roughness: 0.5 }), 1, 1, 1, 0, 0, 0, pot);
+    K.ball(0.015, 0.015, 0.015, '#5a3422', 0, 0.125, 0, pot);
+    const sp = K.cyl(0.012, 0.08, '#7a4e32', 0.08, 0.07, 0, pot);
+    sp.rotation.z = -1.0;
+    K.torus(0.035, 0.008, '#7a4e32', -0.085, 0.07, 0, pot).rotation.y = Math.PI / 2;
+  } else if (kind === 'lianzi') {
+    // wide bamboo hat on a chin string, a white towel round the neck, a lotus leaf held up
+    const hat = K.group(0, 0.1, -0.005, head);
+    const straw = K.matte('#d8b46a', { roughness: 0.95 });
+    K.mesh(K.lathe([[0.001, 0.12], [0.06, 0.1], [0.16, 0.035], [0.25, -0.005], [0.255, -0.015], [0.001, 0.02]], 32), straw, 1, 1, 1, 0, 0, 0, hat);
+    K.torus(0.245, 0.008, '#b98f45', 0, -0.006, 0, hat).rotation.x = Math.PI / 2;
+    K.torus(0.11 * B.chest, 0.022, K.cloth('#f4f1ea'), 0, 0.42 * tall, 0.02, body).rotation.x = Math.PI / 2;
+    K.rbox(0.05, 0.1, 0.02, 0.01, K.cloth('#f4f1ea'), 0.05, 0.36 * tall, 0.12, body).rotation.z = 0.2;
+    const leaf = K.group(0.16, 0.0, 0.1, root);
+    K.cyl(0.008, 0.55, '#5f8a3c', 0, 0.275, 0, leaf);
+    const lf = K.mesh(new THREE.CircleGeometry(0.17, 24), K.matte('#6fa04a', { side: THREE.DoubleSide }), 1, 1, 1, 0, 0.56, 0, leaf);
+    lf.rotation.x = -Math.PI / 2 + 0.3;
+    leaf.rotation.z = -0.25;
+  } else if (kind === 'ahcai') {
+    // round glasses, a red waistcoat with brass buttons, a glass candy jar beside him
+    const gl = K.brass('#b8914a');
+    [-1, 1].forEach((s) => {
+      const r = K.torus(0.03, 0.0045, gl, s * 0.052, 0.008, 0.125, head);
+      r.castShadow = false;
+    });
+    K.cyl(0.003, 0.04, gl, 0, 0.012, 0.13, head).rotation.z = Math.PI / 2;
+    const vest = K.cloth('#9c2a22');
+    [-1, 1].forEach((s) => {
+      const v = K.rbox(0.07, 0.2, 0.03, 0.012, vest, s * 0.06, 0.29 * tall, 0.1, body);
+      v.rotation.y = s * 0.35;
+    });
+    for (let i = 0; i < 3; i++) K.ball(0.01, 0.01, 0.006, gl, 0.03, 0.34 * tall - i * 0.05, 0.135, body);
+    const jar = K.group(-0.26, 0, 0.1, root);
+    K.mesh(K.lathe([[0.001, 0], [0.08, 0], [0.09, 0.04], [0.09, 0.16], [0.06, 0.19], [0.06, 0.21], [0.001, 0.21]], 24),
+      new THREE.MeshPhysicalMaterial({ color: '#dff1f2', transparent: true, opacity: 0.45, roughness: 0.15 }), 1, 1, 1, 0, 0, 0, jar);
+    K.cyl(0.065, 0.03, '#c8352b', 0, 0.225, 0, jar);
+    const cc = ['#f2c14e', '#e8604c', '#7fc6d6', '#f29ab0', '#8fd18a'];
+    for (let i = 0; i < 12; i++) K.ball(0.022, 0.022, 0.022, cc[i % 5], Math.cos(i * 2.1) * 0.045, 0.03 + (i % 4) * 0.035, Math.sin(i * 2.1) * 0.045, jar).castShadow = false;
+  } else if (kind === 'haili') {
+    // diving goggles pushed up on the head, a snorkel, a pearl necklace, a sea-blue bandana
+    const strap = K.cloth('#2f4a6b');
+    K.torus(0.128, 0.012, strap, 0, 0.055, -0.005, head).rotation.x = Math.PI / 2 - 0.35;
+    const rim = K.matte('#f2c14e', { roughness: 0.5 });
+    const lens = new THREE.MeshPhysicalMaterial({ color: '#9fe3f0', transparent: true, opacity: 0.55, roughness: 0.1 });
+    [-1, 1].forEach((s) => {
+      K.torus(0.032, 0.009, rim, s * 0.045, 0.085, 0.08, head).rotation.x = -0.5;
+      const l = K.ball(0.03, 0.03, 0.01, lens, s * 0.045, 0.085, 0.082, head);
+      l.rotation.x = -0.5;
+      l.castShadow = false;
+    });
+    const sn = K.group(0.12, 0.0, 0.02, head);
+    K.cyl(0.012, 0.2, '#e8604c', 0, 0.08, 0, sn);
+    K.ball(0.016, 0.012, 0.016, '#2f4a6b', 0, 0.18, 0, sn);
+    sn.rotation.z = -0.2;
+    for (let i = 0; i < 13; i++) {
+      const a = Math.PI * 0.15 + (i / 12) * Math.PI * 0.7;
+      K.ball(0.014, 0.014, 0.014, K.matte('#fbf4ea', { roughness: 0.3 }), Math.cos(a) * 0.105 * B.chest, 0.4 * tall - Math.sin(a) * 0.03, Math.sin(a) * 0.1 + 0.02, body).castShadow = false;
+    }
+    K.mesh(K.G.cone, K.cloth('#3f88b8'), 0.08, 0.1, 0.05, 0, 0.37 * tall, 0.1, body).rotation.x = Math.PI;
+    K.torus(0.11 * B.chest, 0.014, K.cloth('#3f88b8'), 0, 0.42 * tall, 0.02, body).rotation.x = Math.PI / 2;
+  } else if (kind === 'sarge') {
+    // an old officer's cap with a brass badge, bushy white brows, a red sash, a medal
+    const cap = K.group(0, 0.085, 0.0, head);
+    const navy = K.cloth('#2c3a5a');
+    K.cyl(0.115, 0.06, navy, 0, 0.03, 0, cap);
+    K.mesh(K.G.sphere, navy, 0.13, 0.03, 0.13, 0, 0.065, 0, cap);
+    const visor = K.mesh(K.G.cyl, K.matte('#1d1b20', { roughness: 0.4 }), 0.08, 0.008, 0.06, 0, 0.0, 0.1, cap);
+    visor.rotation.x = 0.25;
+    K.cyl(0.117, 0.012, K.cloth('#b8322e'), 0, 0.01, 0, cap);
+    const badge = K.ball(0.02, 0.02, 0.008, K.brass('#d8b14a'), 0, 0.04, 0.115, cap);
+    badge.castShadow = false;
+    [-1, 1].forEach((s) => {
+      const br = K.ball(0.03, 0.012, 0.014, K.fur('#fbf3e6'), s * 0.05, 0.05, 0.105, head);
+      br.rotation.z = s * -0.25;
+    });
+    const sash = K.rbox(0.035, 0.34, 0.02, 0.01, K.cloth('#b8322e'), 0, 0.27 * tall, 0.125 * B.chest, body);
+    sash.rotation.z = 0.6;
+    const md = K.group(-0.05, 0.33 * tall, 0.14 * B.chest, body);
+    K.rbox(0.025, 0.03, 0.006, 0.004, K.cloth('#2f6b63'), 0, 0.02, 0, md);
+    K.cyl(0.017, 0.006, K.brass('#d8b14a'), 0, -0.008, 0.004, md).rotation.x = Math.PI / 2;
+  }
+
+  let blink = 1.5;
+  let talkT = 0;
+  function update(t, dt, st) {
+    st = st || {};
+    dt = Math.min(dt || 0.016, 0.1);
+    // breathing and a little bounce while talking
+    talkT += ((st.talk ? 1 : 0) - talkT) * Math.min(1, dt * 6);
+    const br = Math.sin(t * 2.1) * 0.012;
+    o.chest.scale.y = 1 + br;
+    body.position.y = Math.abs(Math.sin(t * 9)) * 0.012 * talkT;
+    // the head turns toward Miru (st.look), with a slow idle tilt
+    const look = Math.max(-1.1, Math.min(1.1, st.look || 0));
+    head.rotation.y += (look - head.rotation.y) * Math.min(1, dt * 4);
+    head.rotation.z = Math.sin(t * 0.7) * 0.06 + (st.happy ? Math.sin(t * 5) * 0.08 : 0);
+    head.rotation.x = Math.sin(t * 1.3) * 0.03 - talkT * 0.06;
+    // blinking and the happy face
+    blink -= dt;
+    if (blink < -0.12) blink = 2 + Math.random() * 3;
+    const shut = blink < 0;
+    o.happyEyes.visible = !!st.happy;
+    o.eyes.forEach((e) => {
+      e.visible = !st.happy;
+      e.scale.y = shut ? 0.1 : 1;
+    });
+    o.mouthOpen.visible = talkT > 0.3 && Math.sin(t * 14) > 0;
+    // ears twitch now and then, the tail sways
+    o.ears.forEach((e, i) => {
+      e.rotation.x = -0.1 + (Math.sin(t * 0.9 + i * 2) > 0.96 ? Math.sin(t * 40) * 0.15 : 0);
+    });
+    o.tail.rotation.y = Math.sin(t * (st.happy ? 4 : 1.4)) * (P.tail === 'bob' ? 0.25 : 0.18);
+  }
+
+  root.traverse((m) => {
+    if (m.isMesh) m.receiveShadow = true;
+  });
+  return { root, parts: { head }, update };
+}

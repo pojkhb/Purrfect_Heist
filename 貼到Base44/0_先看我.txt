@@ -1,0 +1,48 @@
+這一輪（澎湖海底地圖＋NPC 貓＋5 個童玩小遊戲＋魚骨武器＋新 HUD＋貓縫修正）
+================================================================
+
+一共 25 個檔：01～10 是新檔，11～25 是改過的舊檔。
+
+步驟 1：先叫 Base44 建 10 個空檔
+  打開「00_先送給Base44的訊息.txt」，整段複製，貼到 Base44 聊天送出。
+  它只需要建空檔，不要讓它改別的檔。
+  （Code 分頁不能自己新增檔案，所以這一步一定要用聊天。）
+
+步驟 2：照編號 01 → 25 貼上
+  檔名就是 Base44 裡的路徑（- 換成 /，最後的 .txt 不算）。
+  用記事本打開 → Ctrl+A → Ctrl+C → 在 Base44 打開同路徑的檔 → Ctrl+A → Ctrl+V。
+  一定要照順序：先貼新檔，再貼舊檔（舊檔會用到新檔）。
+  貼之前看一下 Code 分頁上方的檔名，不要貼錯檔。
+  行數差 1、2 行沒關係。
+
+01  src/game/data/npcs.js   90 行            （新）
+02  src/game/models/npcCats.js   368 行      （新）
+03  src/game/models/penghu.js   609 行       （新）
+04  src/game/world/buildPenghuSet.js   96 行 （新）
+05  src/game/data/levels/penghu.js   40 行   （新）
+06  src/game/friends.js   238 行             （新）
+07  src/game/fishbone.js   220 行            （新）
+08  src/components/game/HudIcons.jsx   219 行     （新）
+09  src/components/game/MiniGames.jsx   1046 行   （新）
+10  src/components/game/FriendWindow.jsx   142 行 （新）
+11  src/game/data/tuning.js   371 行
+12  src/game/data/localization.js   884 行
+13  src/game/save.js   127 行
+14  src/game/audio.js   551 行
+15  src/game/core/input.js   342 行
+16  src/game/seams.js   573 行
+17  src/game/jiufen.js   393 行
+18  src/game/fort.js   758 行
+19  src/game/data/levels/index.js   32 行
+20  src/game/world/buildSet.js   14 行
+21  src/game/game.js   1275 行
+22  src/components/game/Hud.jsx   340 行
+23  src/components/game/TouchControls.jsx   93 行
+24  src/components/game/TitleScreen.jsx   287 行
+25  src/components/game/GameView.jsx   504 行
+
+步驟 3：全部貼完按 Ctrl+F5，試玩：
+  - 標題畫面多了「Free Roam: Penghu Undersea」按鈕和「Fishbone links」卡片
+  - 每張地圖都有一隻 NPC 貓（頭上有 !），走過去按 E
+  - 億載金城按 F（或滑鼠被鎖定時點一下）用魚骨打總督
+然後匯出 ZIP 給 Claude 比對。

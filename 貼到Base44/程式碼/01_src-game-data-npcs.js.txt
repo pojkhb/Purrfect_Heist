@@ -1,0 +1,90 @@
+/* The cat friends: one on every map, each a different cat (models/npcCats.js), each with their own errand
+   and their own old Taiwanese street game (components/game/MiniGames.jsx). Winning a friend's game adds one
+   link to Miru's fishbone; all five make the Golden Fishbone (the weapon of the Golden Fort's boss fight).
+     quest.type: 'play'   talk, then play
+                 'fetch'  bring the friend what they lost (quest.items, picked up by walking over them), then play
+   x, z: where the friend sits (y comes from the floor); yaw: the way they face (atan2(dirX, dirZ)).
+   Every point was checked against the level's walls and the dogs' patrols. */
+export const NPCS = {
+  jiufen: {
+    id: "ahua",
+    kind: "ahua",
+    x: -9.0,
+    z: 10.9,
+    yaw: -2.0,
+    game: "flip",
+    quest: { type: "play" },
+  },
+  baihe: {
+    id: "lianzi",
+    kind: "lianzi",
+    x: -16.6,
+    z: 14.0,
+    yaw: -Math.PI / 2,
+    game: "top",
+    quest: { type: "fetch", item: "string", items: [{ x: 13.6, z: 6.4 }] },
+  },
+  market: {
+    id: "ahcai",
+    kind: "ahcai",
+    x: -21.7,
+    z: -10.6,
+    yaw: Math.PI / 2,
+    game: "poke",
+    quest: {
+      type: "fetch",
+      item: "candy",
+      items: [
+        { x: -14.6, z: 13.4 },
+        { x: 12.6, z: 16.2 },
+        { x: -17.2, z: -16.6 },
+      ],
+    },
+  },
+  penghu: {
+    id: "haili",
+    kind: "haili",
+    x: 5.0,
+    z: 10.5,
+    yaw: -0.41,
+    game: "compass",
+    quest: {
+      type: "fetch",
+      item: "pearl",
+      items: [
+        { x: -20.5, z: -12.0 },
+        { x: 18.5, z: -15.0 },
+        { x: -4.0, z: -15.4 },
+      ],
+    },
+  },
+  fort: {
+    id: "sarge",
+    kind: "sarge",
+    x: -8.4,
+    z: 21.2,
+    yaw: Math.PI / 2,
+    game: "marbles",
+    quest: { type: "play" },
+  },
+};
+
+// the order the friends are listed in (the title screen's fishbone card)
+export const FRIEND_ORDER = [
+  { id: "ahua", level: "jiufen" },
+  { id: "lianzi", level: "baihe" },
+  { id: "ahcai", level: "market" },
+  { id: "haili", level: "penghu" },
+  { id: "sarge", level: "fort" },
+];
+
+/* The fishbone by level (0 = none yet): damage per hit, how far it reaches, the time between swings,
+   whether it is thrown (it flies out and comes back) and its colour. */
+export const BONE = [
+  null,
+  { dmg: 1, reach: 1.5, cool: 0.6, thrown: false, color: "#f3e7d2" },
+  { dmg: 1.5, reach: 1.9, cool: 0.55, thrown: false, color: "#f6ecd9" },
+  { dmg: 2, reach: 6.5, cool: 0.6, thrown: true, color: "#bfe3ea" },
+  { dmg: 2.5, reach: 7.5, cool: 0.45, thrown: true, color: "#9fdcb8" },
+  { dmg: 3, reach: 8.5, cool: 0.35, thrown: true, color: "#ffd25a", gold: true },
+];

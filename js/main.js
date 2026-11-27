@@ -234,5 +234,6 @@ PH.debug={
       boss:{on:B.active,phase:B.phase,state:B.state,move:B.move,locks:B.locks.slice(),faults:B.faults}};
   }
 };
-window.addEventListener('DOMContentLoaded',Game.boot);
+// 打包成單一檔、在頁面載入完成後才執行時，DOMContentLoaded 已經過了，直接啟動
+if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',Game.boot);else Game.boot();
 })();
